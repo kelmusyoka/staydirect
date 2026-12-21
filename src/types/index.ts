@@ -192,4 +192,12 @@ export interface ExistingBooking {
   roomSummary: string;
   policy: Policy;
   status: BookingStatus;
+  /* Optional details used by the Modify flows (change dates / rooms, refund). */
+  roomTypeId?: string;
+  mealPlan?: MealPlan;
+  rooms?: number;
+  adults?: number;
+  children?: number;
+  phone?: string;
+  specialRequests?: string;
 }
