@@ -21,7 +21,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={montserrat.variable}>
-      <body className="min-h-screen bg-page text-ink antialiased">
+      <body>
         <StoreHydration />
         {children}
       </body>
