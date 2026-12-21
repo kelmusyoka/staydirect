@@ -867,10 +867,42 @@ function DoneView({ info, onBack, onClose }: { info: DoneInfo; onBack: () => voi
   );
 }
 
+type MSearchSection = "dates" | "guests" | "promo";
+
 function MobileSearchModal() {
   const closeModal = useUI((s) => s.closeModal);
   const checkIn = useCart((s) => s.checkIn);
   const checkOut = useCart((s) => s.checkOut);
+  const searchRooms = useCart((s) => s.search.rooms);
+  const promo = useCart((s) => s.promo);
+  const [open, setOpen] = useState<MSearchSection | null>(null);
+
+  const roomsN = searchRooms.length;
+  const guestsN = searchRooms.reduce((a, r) => a + r.adults + r.children, 0);
+  const toggle = (k: MSearchSection) => setOpen((cur) => (cur === k ? null : k));
+
+  const rowStyle = (k: MSearchSection) => ({
+    width: "100%",
+    display: "flex",
+    alignItems: "center",
+    gap: 10,
+    textAlign: "left" as const,
+    marginTop: 12,
+    background: "#fff",
+    border: `1px solid ${open === k ? "var(--brand)" : "var(--border)"}`,
+    borderRadius: "var(--radius-input)",
+    padding: "10px 12px",
+    font: "inherit",
+    cursor: "pointer",
+  });
+
+  const chevStyle = (k: MSearchSection) => ({
+    display: "inline-flex",
+    transition: "transform .15s",
+    transform: open === k ? "rotate(180deg)" : "none",
+    color: open === k ? "var(--brand)" : "var(--muted)",
+  });
+
   return (
     <div className="modal" onClick={stop}>
       <div className="modal-head-pink">
@@ -889,31 +921,94 @@ function MobileSearchModal() {
             <input value={property.name} readOnly />
           </div>
         </div>
-        <div className="field" style={{ marginTop: 12 }}>
-          <label>Dates</label>
-          <div className="input-wrap" style={{ padding: "10px 12px" }}>
-            <Icon name="calendar" />
-            <span style={{ fontWeight: 700 }}>
-              {fmtDate(checkIn)} – {fmtDate(checkOut)}
+
+        <button
+          type="button"
+          style={rowStyle("dates")}
+          aria-expanded={open === "dates"}
+          onClick={() => toggle("dates")}
+        >
+          <Icon name="calendar" />
+          <span style={{ flex: 1 }}>
+            <span className="meta" style={{ display: "block" }}>
+              Check-in – Check-out
             </span>
+            <strong>
+              {fmtDate(checkIn)} – {fmtDate(checkOut)}
+            </strong>
+          </span>
+          <span style={chevStyle("dates")}>
+            <Icon name="chevDown" />
+          </span>
+        </button>
+        {open === "dates" && (
+          <div style={{ marginTop: 10 }}>
+            <CalendarGrid />
           </div>
-        </div>
-        <div style={{ marginTop: 12 }}>
-          <CalendarGrid />
-        </div>
-        <div className="field" style={{ marginTop: 14 }}>
-          <label>Rooms &amp; Guests</label>
-        </div>
-        <GuestsEditor />
-        <div style={{ margin: "14px 0" }}>
-          <PromoBox />
-        </div>
+        )}
+
+        <button
+          type="button"
+          style={rowStyle("guests")}
+          aria-expanded={open === "guests"}
+          onClick={() => toggle("guests")}
+        >
+          <Icon name="users" />
+          <span style={{ flex: 1 }}>
+            <span className="meta" style={{ display: "block" }}>
+              Rooms &amp; Guests
+            </span>
+            <strong>
+              {roomsN} room{roomsN > 1 ? "s" : ""}, {guestsN} guest{guestsN > 1 ? "s" : ""}
+            </strong>
+          </span>
+          <span style={chevStyle("guests")}>
+            <Icon name="chevDown" />
+          </span>
+        </button>
+        {open === "guests" && (
+          <div style={{ marginTop: 10 }}>
+            <GuestsEditor />
+          </div>
+        )}
+
+        <button
+          type="button"
+          style={rowStyle("promo")}
+          aria-expanded={open === "promo"}
+          onClick={() => toggle("promo")}
+        >
+          <Icon name="tag" />
+          <span style={{ flex: 1 }}>
+            <span className="meta" style={{ display: "block" }}>
+              Promotion
+            </span>
+            <strong>{promo ? "Promo: " + promo.code : "Have a promotion code?"}</strong>
+          </span>
+          <span style={chevStyle("promo")}>
+            <Icon name="chevDown" />
+          </span>
+        </button>
+        {open === "promo" && (
+          <div style={{ marginTop: 10 }}>
+            <PromoBox />
+          </div>
+        )}
+
         <button
           type="button"
           className="btn btn-primary btn-lg btn-block"
+          style={{ marginTop: 16 }}
           onClick={() => {
+            const avail = roomTypes.filter((rt) =>
+              isRoomAvailableForStay(rt.id, checkIn, checkOut)
+            ).length;
             closeModal();
-            toast("Availability updated");
+            toast(
+              avail === 0
+                ? "No room types available for these dates"
+                : `${avail} of ${roomTypes.length} room types available for ${fmtDate(checkIn)} – ${fmtDate(checkOut)}`
+            );
           }}
         >
           <Icon name="search" /> Check Availability
