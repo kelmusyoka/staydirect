@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icon";
-import { property } from "@/data";
+import { property, roomTypes, isRoomAvailableForStay } from "@/data";
 import { useCart } from "@/lib/store";
 import { useUI } from "@/lib/ui-store";
 import { useHasHydrated } from "@/components/store-hydration";
@@ -132,7 +132,14 @@ export function SiteHeader() {
             type="button"
             onClick={() => {
               setPop(null);
-              toast("Availability updated");
+              const avail = roomTypes.filter((rt) =>
+                isRoomAvailableForStay(rt.id, checkIn, checkOut)
+              ).length;
+              toast(
+                avail === 0
+                  ? "No room types available for these dates"
+                  : `${avail} of ${roomTypes.length} room types available for ${fmtDate(checkIn)} – ${fmtDate(checkOut)}`
+              );
             }}
           >
             <Icon name="search" /> Check Availability

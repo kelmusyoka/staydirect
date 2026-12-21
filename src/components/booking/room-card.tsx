@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/icon";
 import type { RoomType, RatePlan, CartRoom } from "@/types";
-import { ratePlans as allRatePlans } from "@/data";
+import { ratePlans as allRatePlans, isRoomAvailableForStay } from "@/data";
 import { useCart, roomNightly, nightsBetween } from "@/lib/store";
 import { money } from "@/lib/money";
 import { toast } from "@/lib/toast";
@@ -24,7 +24,9 @@ export function RoomCard({ rt }: { rt: RoomType }) {
   const remainingInventory = useCart((s) => s.remainingInventory);
 
   const nights = nightsBetween(checkIn, checkOut);
+  const available = isRoomAvailableForStay(rt.id, checkIn, checkOut);
   const left = remainingInventory(rt.id);
+  const soldOut = !available || left <= 0;
   const myRooms = rooms.filter((r) => r.roomTypeId === rt.id);
 
   const plans = allRatePlans.filter((rp) => rp.roomTypeId === rt.id);
@@ -36,6 +38,10 @@ export function RoomCard({ rt }: { rt: RoomType }) {
   const move = (dir: number) => setIdx((i) => (i + dir + rt.images.length) % rt.images.length);
 
   const onAdd = (rp: RatePlan) => {
+    if (!available) {
+      toast(`${rt.name} is not available for your dates`);
+      return;
+    }
     if (remainingInventory(rt.id) <= 0) {
       toast("No more rooms available");
       return;
@@ -48,7 +54,11 @@ export function RoomCard({ rt }: { rt: RoomType }) {
     <div className="card room-card">
       <div className="room-card-head">
         <h3 className="room-title">{rt.name}</h3>
-        {rt.inventory <= 3 && <span className="pill pill-left">Only {rt.inventory} left</span>}
+        {!available ? (
+          <span className="pill pill-danger pill-left">Not available for your dates</span>
+        ) : (
+          rt.inventory <= 3 && <span className="pill pill-left">Only {rt.inventory} left</span>
+        )}
       </div>
       <div className="room-grid">
         <div>
@@ -81,7 +91,8 @@ export function RoomCard({ rt }: { rt: RoomType }) {
                 <RateRow
                   key={rp.id}
                   rp={rp}
-                  soldOut={left <= 0}
+                  soldOut={soldOut}
+                  unavailable={!available}
                   nights={nights}
                   price={roomNightly(rp.id, residency)}
                   currency={currency}
@@ -122,6 +133,7 @@ export function RoomCard({ rt }: { rt: RoomType }) {
 function RateRow({
   rp,
   soldOut,
+  unavailable,
   nights,
   price,
   currency,
@@ -129,6 +141,7 @@ function RateRow({
 }: {
   rp: RatePlan;
   soldOut: boolean;
+  unavailable: boolean;
   nights: number;
   price: number;
   currency: "KES" | "USD";
@@ -209,7 +222,7 @@ function RateRow({
           disabled={soldOut}
           onClick={onAdd}
         >
-          {soldOut ? "Sold out" : "Add Room"}
+          {unavailable ? "Not available" : soldOut ? "Sold out" : "Add Room"}
         </button>
       </div>
     </div>

@@ -3,7 +3,17 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/icon";
-import { property, bookings, roomTypes, ratePlans, extras as extrasCatalogue } from "@/data";
+import {
+  property,
+  bookings,
+  roomTypes,
+  ratePlans,
+  extras as extrasCatalogue,
+  isClosedNight,
+  minNightsFor,
+  minStayLabelFor,
+  isRoomAvailableForStay,
+} from "@/data";
 import { useUI } from "@/lib/ui-store";
 import { useCart, roomNightly, nightsBetween } from "@/lib/store";
 import { money } from "@/lib/money";
@@ -364,12 +374,14 @@ function MiniCalendar({
   for (let day = 1; day <= daysIn; day++) {
     const d = new Date(y, mo, day);
     const iso = toISODate(d);
+    const closed = isClosedNight(iso);
     const past = d < today;
+    const disabled = past || closed;
     const isCi = +d === +ci;
     const isCo = +d === +co;
     const between = d > ci && d < co;
     let bg = "transparent";
-    let color = past ? "#ccc" : "var(--text)";
+    let color = disabled ? "#ccc" : "var(--text)";
     if (isCi || isCo) {
       bg = "var(--brand)";
       color = "#fff";
@@ -381,8 +393,9 @@ function MiniCalendar({
       <button
         key={iso}
         type="button"
-        disabled={past}
-        onClick={() => onPick(iso)}
+        disabled={disabled}
+        title={closed ? "Resort closed" : undefined}
+        onClick={() => !disabled && onPick(iso)}
         style={{
           border: "none",
           borderRadius: 8,
@@ -392,7 +405,8 @@ function MiniCalendar({
           fontSize: 13,
           background: bg,
           color,
-          cursor: past ? "not-allowed" : "pointer",
+          textDecoration: closed ? "line-through" : "none",
+          cursor: disabled ? "not-allowed" : "pointer",
         }}
       >
         {day}
@@ -457,10 +471,11 @@ function ChangeDatesView({
   const pick = (iso: string) => {
     if (!picking || iso <= ci) {
       setCi(iso);
-      setCo(addDaysISO(iso, 1));
+      setCo(addDaysISO(iso, minNightsFor(iso)));
       setPicking(true);
     } else {
-      setCo(iso);
+      const minCo = addDaysISO(ci, minNightsFor(ci));
+      setCo(iso < minCo ? minCo : iso);
       setPicking(false);
     }
   };
@@ -485,6 +500,11 @@ function ChangeDatesView({
         <div style={{ marginTop: 12 }}>
           <MiniCalendar checkIn={ci} checkOut={co} onPick={pick} />
         </div>
+        {minStayLabelFor(ci) && (
+          <div className="meta" style={{ marginTop: 8, color: "var(--brand)", fontWeight: 600 }}>
+            {minStayLabelFor(ci)}.
+          </div>
+        )}
         <div style={{ display: "flex", gap: 10, margin: "14px 0" }}>
           {datePill("New check-in", fmtDate(ci))}
           {datePill("New check-out", fmtDate(co))}

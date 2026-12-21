@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Icon } from "@/components/icon";
 import { useCart } from "@/lib/store";
 import { parseISODate, toISODate } from "@/lib/pricing";
+import { isClosedNight, minNightsFor, minStayLabelFor } from "@/data";
 
 export function CalendarGrid() {
   const checkIn = useCart((s) => s.checkIn);
@@ -17,11 +18,14 @@ export function CalendarGrid() {
 
   const pick = (iso: string) => {
     if (!picking || parseISODate(iso) <= parseISODate(checkIn)) {
-      const co = toISODate(new Date(parseISODate(iso).getTime() + 86400000));
+      const co = toISODate(new Date(parseISODate(iso).getTime() + minNightsFor(iso) * 86400000));
       setDates(iso, co);
       setPicking(true);
     } else {
-      setDates(checkIn, iso);
+      const minCo = toISODate(
+        new Date(parseISODate(checkIn).getTime() + minNightsFor(checkIn) * 86400000)
+      );
+      setDates(checkIn, iso < minCo ? minCo : iso);
       setPicking(false);
     }
   };
@@ -48,12 +52,14 @@ export function CalendarGrid() {
   for (let day = 1; day <= daysIn; day++) {
     const d = new Date(y, mo, day);
     const iso = toISODate(d);
+    const closed = isClosedNight(iso);
     const past = d < today;
+    const disabled = past || closed;
     const isCi = +d === +ci;
     const isCo = +d === +co;
     const between = d > ci && d < co;
     let bg = "transparent";
-    let color = past ? "#ccc" : "var(--text)";
+    let color = disabled ? "#ccc" : "var(--text)";
     if (isCi || isCo) {
       bg = "var(--brand)";
       color = "#fff";
@@ -65,8 +71,9 @@ export function CalendarGrid() {
       <button
         key={iso}
         type="button"
-        disabled={past}
-        onClick={() => !past && pick(iso)}
+        disabled={disabled}
+        title={closed ? "Resort closed" : undefined}
+        onClick={() => !disabled && pick(iso)}
         style={{
           border: "none",
           borderRadius: 8,
@@ -76,7 +83,8 @@ export function CalendarGrid() {
           fontSize: 13,
           background: bg,
           color,
-          cursor: past ? "not-allowed" : "pointer",
+          textDecoration: closed ? "line-through" : "none",
+          cursor: disabled ? "not-allowed" : "pointer",
         }}
       >
         {day}
@@ -115,9 +123,15 @@ export function CalendarGrid() {
         </button>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 3 }}>{cells}</div>
-      <div className="meta" style={{ marginTop: 8 }}>
-        Tap check-in, then check-out. Past dates are disabled.
-      </div>
+      {minStayLabelFor(checkIn) ? (
+        <div className="meta" style={{ marginTop: 8, color: "var(--brand)", fontWeight: 600 }}>
+          {minStayLabelFor(checkIn)}.
+        </div>
+      ) : (
+        <div className="meta" style={{ marginTop: 8 }}>
+          Tap check-in, then check-out. Past and closed dates are disabled.
+        </div>
+      )}
     </div>
   );
 }
