@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icon";
 import { property, roomTypes, isRoomAvailableForStay } from "@/data";
 import { useCart } from "@/lib/store";
-import { LANGUAGES, languageLabel } from "@/lib/i18n";
+import { LANGUAGES, languageLabel, useT } from "@/lib/i18n";
 import { useUI } from "@/lib/ui-store";
 import { useHasHydrated } from "@/components/store-hydration";
 import { fmtDate, fmtDateShort } from "@/lib/format-date";
@@ -52,9 +52,10 @@ export function SiteHeader() {
     return () => document.removeEventListener("mousedown", onDown);
   }, [langOpen]);
 
+  const t = useT();
   const roomsN = searchRooms.length;
   const guestsN = searchRooms.reduce((a, r) => a + r.adults + r.children, 0);
-  const dateLabel = hydrated ? `${fmtDate(checkIn)} – ${fmtDate(checkOut)}` : "Select dates";
+  const dateLabel = hydrated ? `${fmtDate(checkIn)} – ${fmtDate(checkOut)}` : t("Select dates");
   const toggle = (p: Pop) => setPop((cur) => (cur === p ? null : p));
 
   return (
@@ -72,7 +73,7 @@ export function SiteHeader() {
           {langOpen && (
             <div className="popover" style={{ minWidth: 180 }} {...stop}>
               <div className="meta" style={{ marginBottom: 8 }}>
-                SELECT LANGUAGE
+                {t("SELECT LANGUAGE")}
               </div>
               {LANGUAGES.map((l) => (
                 <button
@@ -98,7 +99,7 @@ export function SiteHeader() {
         </div>
         <span className="utility-sep" />
         <button className="utility-btn" type="button" onClick={() => openModal("modify")}>
-          <Icon name="edit" /> Modify Your Booking
+          <Icon name="edit" /> {t("Modify Your Booking")}
         </button>
       </div>
 
@@ -108,7 +109,7 @@ export function SiteHeader() {
             <Icon name="pin" />
           </span>
           <span>
-            <span className="sf-label">Destination</span>
+            <span className="sf-label">{t("Destination")}</span>
             <br />
             <span className="sf-value">{property.name}</span>
           </span>
@@ -118,7 +119,7 @@ export function SiteHeader() {
           {pop === "dest" && (
             <div className="popover" {...stop}>
               <div className="meta" style={{ marginBottom: 8 }}>
-                SELECT PROPERTY
+                {t("SELECT PROPERTY")}
               </div>
               <label className="radio-card selected" style={{ marginBottom: 0 }}>
                 <input type="radio" name="dest" defaultChecked /> {property.name} — {property.location}
@@ -132,7 +133,7 @@ export function SiteHeader() {
             <Icon name="calendar" />
           </span>
           <span>
-            <span className="sf-label">Check-in – Check-out</span>
+            <span className="sf-label">{t("Check-in – Check-out")}</span>
             <br />
             <span className="sf-value">{dateLabel}</span>
           </span>
@@ -151,10 +152,10 @@ export function SiteHeader() {
             <Icon name="users" />
           </span>
           <span>
-            <span className="sf-label">Room &amp; Guests</span>
+            <span className="sf-label">{t("Room & Guests")}</span>
             <br />
             <span className="sf-value">
-              {roomsN} room{roomsN > 1 ? "s" : ""}, {guestsN} guest{guestsN > 1 ? "s" : ""}
+              {roomsN} {t(roomsN > 1 ? "rooms" : "room")}, {guestsN} {t(guestsN > 1 ? "guests" : "guest")}
             </span>
           </span>
           <span className="sf-chev">
@@ -178,15 +179,20 @@ export function SiteHeader() {
               ).length;
               toast(
                 avail === 0
-                  ? "No room types available for these dates"
-                  : `${avail} of ${roomTypes.length} room types available for ${fmtDate(checkIn)} – ${fmtDate(checkOut)}`
+                  ? t("No room types available for these dates")
+                  : t("{n} of {total} room types available for {dates}", {
+                      n: avail,
+                      total: roomTypes.length,
+                      dates: `${fmtDate(checkIn)} – ${fmtDate(checkOut)}`,
+                    })
               );
             }}
           >
-            <Icon name="search" /> Check Availability
+            <Icon name="search" /> {t("Check Availability")}
           </button>
           <button className="promo-link" type="button" onClick={() => toggle("promo")}>
-            <Icon name="tag" /> {promo ? "Promo: " + promo.code : "Have a promotion code?"}
+            <Icon name="tag" />{" "}
+            {promo ? t("Promo: {code}", { code: promo.code }) : t("Have a promotion code?")}
           </button>
           {pop === "promo" && (
             <div className="popover right" style={{ minWidth: 260 }} {...stop}>
@@ -201,10 +207,10 @@ export function SiteHeader() {
           <Icon name="search" cls="text-brand" />
           <span className="mp-text">
             {hydrated
-              ? `${fmtDateShort(checkIn)} – ${fmtDateShort(checkOut)} | ${roomsN} room ${guestsN} guest${
-                  guestsN > 1 ? "s" : ""
-                }`
-              : "Search availability"}
+              ? `${fmtDateShort(checkIn)} – ${fmtDateShort(checkOut)} | ${roomsN} ${t(
+                  roomsN > 1 ? "rooms" : "room"
+                )} ${guestsN} ${t(guestsN > 1 ? "guests" : "guest")}`
+              : t("Search availability")}
           </span>
         </button>
       </div>

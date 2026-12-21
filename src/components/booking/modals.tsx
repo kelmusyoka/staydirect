@@ -16,6 +16,7 @@ import {
 } from "@/data";
 import { useUI } from "@/lib/ui-store";
 import { useCart, roomNightly, nightsBetween } from "@/lib/store";
+import { useT } from "@/lib/i18n";
 import { money } from "@/lib/money";
 import { fmtDate, fmtDateLong } from "@/lib/format-date";
 import { toast } from "@/lib/toast";
@@ -53,11 +54,12 @@ const stop = (e: React.MouseEvent) => e.stopPropagation();
 
 function TextModal({ title, body }: { title: string; body: string }) {
   const closeModal = useUI((s) => s.closeModal);
+  const t = useT();
   return (
     <div className="modal" onClick={stop}>
       <div className="modal-head-pink">
         <div>
-          <h3>{title}</h3>
+          <h3>{t(title)}</h3>
         </div>
         <button type="button" className="modal-close" onClick={closeModal}>
           <Icon name="x" />
@@ -65,7 +67,7 @@ function TextModal({ title, body }: { title: string; body: string }) {
       </div>
       <div className="modal-body">
         <p className="meta" style={{ fontSize: 13.5, lineHeight: 1.7 }}>
-          {body}
+          {t(body)}
         </p>
       </div>
     </div>
@@ -119,22 +121,26 @@ function stayTotal(nightlyKes: number, nights: number, rooms = 1) {
 function roomName(id?: string) {
   return roomTypes.find((r) => r.id === id)?.name ?? "Room";
 }
-function diffFragment(diff: number, total: number) {
+type TFn = (k: string, v?: Record<string, string | number>) => string;
+
+function diffFragment(t: TFn, diff: number, total: number) {
   if (diff === 0)
     return (
       <>
-        No change to your total — it stays <strong>{kes(total)}</strong>.
+        {t("No change to your total — it stays")} <strong>{kes(total)}</strong>.
       </>
     );
   if (diff > 0)
     return (
       <>
-        Additional <strong>{kes(diff)}</strong> charged · new total {kes(total)}.
+        {t("Additional")} <strong>{kes(diff)}</strong>{" "}
+        {t("charged · new total {total}.", { total: kes(total) })}
       </>
     );
   return (
     <>
-      <strong>{kes(-diff)}</strong> will be refunded · new total {kes(total)}.
+      <strong>{kes(-diff)}</strong>{" "}
+      {t("will be refunded · new total {total}.", { total: kes(total) })}
     </>
   );
 }
@@ -157,6 +163,7 @@ function ModifyModal() {
   const closeModal = useUI((s) => s.closeModal);
   const modifyResult = useUI((s) => s.modifyResult);
   const setModifyResult = useUI((s) => s.setModifyResult);
+  const t = useT();
   const [ref, setRef] = useState("");
   const [email, setEmail] = useState("");
   const [view, setView] = useState<ModifyView>("search");
@@ -189,10 +196,12 @@ function ModifyModal() {
           onConfirm={(ci, co, diff, total) => {
             setModifyResult({ ...modifyResult, checkIn: ci, checkOut: co });
             setDone({
-              title: "Dates updated",
-              heading: `Your stay is now ${fmtDateLong(ci)} – ${fmtDateLong(co)}`,
-              message: "An updated confirmation has been sent to your email.",
-              note: diffFragment(diff, total),
+              title: t("Dates updated"),
+              heading: t("Your stay is now {range}", {
+                range: `${fmtDateLong(ci)} – ${fmtDateLong(co)}`,
+              }),
+              message: t("An updated confirmation has been sent to your email."),
+              note: diffFragment(t, diff, total),
               cta: "Back to booking",
             });
           }}
@@ -205,9 +214,11 @@ function ModifyModal() {
           onSave={(patch) => {
             setModifyResult({ ...modifyResult, ...patch });
             setDone({
-              title: "Details updated",
-              heading: "Guest details saved",
-              message: `Your contact details for booking ${modifyResult.reference} have been updated.`,
+              title: t("Details updated"),
+              heading: t("Guest details saved"),
+              message: t("Your contact details for booking {ref} have been updated.", {
+                ref: modifyResult.reference,
+              }),
               cta: "Back to booking",
             });
           }}
@@ -220,10 +231,10 @@ function ModifyModal() {
           onConfirm={(summary, patch, diff, total) => {
             setModifyResult({ ...modifyResult, ...patch, roomSummary: summary });
             setDone({
-              title: "Room updated",
-              heading: `Now booked: ${summary}`,
-              message: "An updated confirmation has been sent to your email.",
-              note: diffFragment(diff, total),
+              title: t("Room updated"),
+              heading: t("Now booked: {summary}", { summary }),
+              message: t("An updated confirmation has been sent to your email."),
+              note: diffFragment(t, diff, total),
               cta: "Back to booking",
             });
           }}
@@ -236,17 +247,17 @@ function ModifyModal() {
           onConfirm={(refund) => {
             setModifyResult({ ...modifyResult, status: "Cancelled" });
             setDone({
-              title: "Booking cancelled",
-              heading: `Booking ${modifyResult.reference} cancelled`,
-              message: "We're sorry to see this one go.",
+              title: t("Booking cancelled"),
+              heading: t("Booking {ref} cancelled", { ref: modifyResult.reference }),
+              message: t("We're sorry to see this one go."),
               note:
                 refund > 0 ? (
                   <>
-                    <strong>{kes(refund)}</strong> will be refunded to your original payment method within
-                    5–7 business days.
+                    <strong>{kes(refund)}</strong>{" "}
+                    {t("will be refunded to your original payment method within 5–7 business days.")}
                   </>
                 ) : (
-                  <>This was a non-refundable rate, so no refund is due.</>
+                  <>{t("This was a non-refundable rate, so no refund is due.")}</>
                 ),
               danger: true,
               statusPill: "Cancelled",
@@ -261,21 +272,21 @@ function ModifyModal() {
   const cancelled = b?.status === "Cancelled";
   return (
     <div className="modal modal-wide" onClick={stop}>
-      <ModalHead title="Modify Your Existing Booking" sub="No registration required" onClose={closeModal} />
+      <ModalHead title={t("Modify Your Existing Booking")} sub={t("No registration required")} onClose={closeModal} />
       <div className="modal-body">
         <p style={{ fontSize: 13.5 }}>
-          Search for your booking using your <strong>booking reference</strong> and{" "}
-          <strong>email address.</strong>
+          {t("Search for your booking using your")} <strong>{t("booking reference")}</strong> {t("and")}{" "}
+          <strong>{t("email address.")}</strong>
         </p>
         <div className="field">
-          <label>Booking Reference</label>
+          <label>{t("Booking Reference")}</label>
           <div className="input-wrap">
             <Icon name="fileText" />
             <input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="e.g 3554-999687" />
           </div>
         </div>
         <div className="field" style={{ marginTop: 12 }}>
-          <label>Your Email Address</label>
+          <label>{t("Your Email Address")}</label>
           <div className="input-wrap">
             <Icon name="mail" />
             <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
@@ -285,10 +296,10 @@ function ModifyModal() {
           <span className="note-ic">
             <Icon name="info" />
           </span>
-          <span>You can change dates, edit guest details, change rooms, or cancel your booking.</span>
+          <span>{t("You can change dates, edit guest details, change rooms, or cancel your booking.")}</span>
         </div>
         <button type="button" className="btn btn-primary btn-lg btn-block" onClick={search}>
-          <Icon name="search" /> Search Booking
+          <Icon name="search" /> {t("Search Booking")}
         </button>
 
         {b === null && (
@@ -297,17 +308,16 @@ function ModifyModal() {
               <Icon name="info" />
             </span>
             <span>
-              We couldn&apos;t find a booking with those details. Check your reference and email, then try
-              again.
+              {t("We couldn't find a booking with those details. Check your reference and email, then try again.")}
             </span>
           </div>
         )}
         {b && (
           <div className="found-booking">
             <strong>{b.guestName}</strong>{" "}
-            <span className={`pill ${cancelled ? "pill-danger" : "pill-success"} chip`}>{b.status}</span>
-            <div className="meta" style={{ marginTop: 6 }}>Ref {b.reference}</div>
-            <div style={{ marginTop: 8, fontSize: 13.5 }}>{b.roomSummary}</div>
+            <span className={`pill ${cancelled ? "pill-danger" : "pill-success"} chip`}>{t(b.status)}</span>
+            <div className="meta" style={{ marginTop: 6 }}>{t("Ref {ref}", { ref: b.reference })}</div>
+            <div style={{ marginTop: 8, fontSize: 13.5 }}>{t(b.roomSummary)}</div>
             <div className="meta">
               {fmtDateLong(b.checkIn)} – {fmtDateLong(b.checkOut)}
             </div>
@@ -316,28 +326,28 @@ function ModifyModal() {
                 <span className="note-ic">
                   <Icon name="info" />
                 </span>
-                <span>This booking has been cancelled. Start a new reservation to book again.</span>
+                <span>{t("This booking has been cancelled. Start a new reservation to book again.")}</span>
               </div>
             ) : (
               <div className="found-actions">
                 <button type="button" className="btn btn-outline" onClick={() => setView("dates")}>
-                  <Icon name="calendar" /> Change dates
+                  <Icon name="calendar" /> {t("Change dates")}
                 </button>
                 <button type="button" className="btn btn-outline" onClick={() => setView("guest")}>
-                  <Icon name="user" /> Edit guest details
+                  <Icon name="user" /> {t("Edit guest details")}
                 </button>
                 <button type="button" className="btn btn-outline" onClick={() => setView("rooms")}>
-                  <Icon name="bed" /> Change rooms
+                  <Icon name="bed" /> {t("Change rooms")}
                 </button>
                 <button type="button" className="btn btn-ghost" onClick={() => setView("cancel")}>
-                  <Icon name="x" /> Cancel booking
+                  <Icon name="x" /> {t("Cancel booking")}
                 </button>
               </div>
             )}
           </div>
         )}
         <div className="meta" style={{ marginTop: 10 }}>
-          Demo booking: <strong>3554-999687</strong> / <strong>guest@example.com</strong>
+          {t("Demo booking:")} <strong>3554-999687</strong> / <strong>guest@example.com</strong>
         </div>
       </div>
     </div>
@@ -353,6 +363,7 @@ function MiniCalendar({
   checkOut: string;
   onPick: (iso: string) => void;
 }) {
+  const t = useT();
   const [month, setMonth] = useState(() => new Date(checkIn + "T00:00:00"));
   const y = month.getFullYear();
   const mo = month.getMonth();
@@ -394,7 +405,7 @@ function MiniCalendar({
         key={iso}
         type="button"
         disabled={disabled}
-        title={closed ? "Resort closed" : undefined}
+        title={closed ? t("Resort closed") : undefined}
         onClick={() => !disabled && onPick(iso)}
         style={{
           border: "none",
@@ -416,11 +427,11 @@ function MiniCalendar({
   return (
     <div style={{ border: "1px solid var(--border)", borderRadius: 14, padding: 12 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-        <button type="button" className="round-back" onClick={() => setMonth(new Date(y, mo - 1, 1))} aria-label="Previous month">
+        <button type="button" className="round-back" onClick={() => setMonth(new Date(y, mo - 1, 1))} aria-label={t("Previous month")}>
           <Icon name="chevLeft" />
         </button>
         <strong>{month.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</strong>
-        <button type="button" className="round-back" onClick={() => setMonth(new Date(y, mo + 1, 1))} aria-label="Next month">
+        <button type="button" className="round-back" onClick={() => setMonth(new Date(y, mo + 1, 1))} aria-label={t("Next month")}>
           <Icon name="chevRight" />
         </button>
       </div>
@@ -458,6 +469,7 @@ function ChangeDatesView({
   onClose,
   onConfirm,
 }: FlowProps & { onConfirm: (ci: string, co: string, diff: number, total: number) => void }) {
+  const t = useT();
   const [ci, setCi] = useState(booking.checkIn);
   const [co, setCo] = useState(booking.checkOut);
   const [picking, setPicking] = useState(false);
@@ -483,8 +495,8 @@ function ChangeDatesView({
   return (
     <div className="modal modal-wide" onClick={stop}>
       <ModalHead
-        title="Change your dates"
-        sub={booking.policy === "flexible" ? "Flexible rate · free to change" : "Date change may incur charges"}
+        title={t("Change your dates")}
+        sub={booking.policy === "flexible" ? t("Flexible rate · free to change") : t("Date change may incur charges")}
         onClose={onClose}
       />
       <div className="modal-body">
@@ -493,8 +505,8 @@ function ChangeDatesView({
             <Icon name="info" />
           </span>
           <span>
-            Current stay: <strong>{fmtDateLong(booking.checkIn)} – {fmtDateLong(booking.checkOut)}</strong> ·{" "}
-            {oldNights} night{oldNights > 1 ? "s" : ""}. Pick a new check-in, then check-out.
+            {t("Current stay:")} <strong>{fmtDateLong(booking.checkIn)} – {fmtDateLong(booking.checkOut)}</strong> ·{" "}
+            {oldNights} {t(oldNights > 1 ? "nights" : "night")}. {t("Pick a new check-in, then check-out.")}
           </span>
         </div>
         <div style={{ marginTop: 12 }}>
@@ -502,19 +514,19 @@ function ChangeDatesView({
         </div>
         {minStayLabelFor(ci) && (
           <div className="meta" style={{ marginTop: 8, color: "var(--brand)", fontWeight: 600 }}>
-            {minStayLabelFor(ci)}.
+            {t(minStayLabelFor(ci) as string)}.
           </div>
         )}
         <div style={{ display: "flex", gap: 10, margin: "14px 0" }}>
-          {datePill("New check-in", fmtDate(ci))}
-          {datePill("New check-out", fmtDate(co))}
+          {datePill(t("New check-in"), fmtDate(ci))}
+          {datePill(t("New check-out"), fmtDate(co))}
         </div>
         <div className="info-note">
           <span className="note-ic">
             <Icon name="tag" />
           </span>
           <span>
-            {newNights} night{newNights > 1 ? "s" : ""} · new total <strong>{kes(newTotal)}</strong>
+            {newNights} {t(newNights > 1 ? "nights" : "night")} · {t("new total")} <strong>{kes(newTotal)}</strong>
             {diff !== 0 && (
               <>
                 {" "}
@@ -523,7 +535,7 @@ function ChangeDatesView({
                   {diff > 0 ? "+" : "−"}
                   {kes(Math.abs(diff))}
                 </span>{" "}
-                vs current
+                {t("vs current")}
               </>
             )}
             .
@@ -531,7 +543,7 @@ function ChangeDatesView({
         </div>
         <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
           <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={onBack}>
-            <Icon name="chevLeft" /> Back
+            <Icon name="chevLeft" /> {t("Back")}
           </button>
           <button
             type="button"
@@ -540,7 +552,7 @@ function ChangeDatesView({
             disabled={newNights < 1}
             onClick={() => onConfirm(ci, co, diff, newTotal)}
           >
-            <Icon name="check" /> Confirm new dates
+            <Icon name="check" /> {t("Confirm new dates")}
           </button>
         </div>
       </div>
@@ -554,6 +566,7 @@ function EditGuestView({
   onClose,
   onSave,
 }: FlowProps & { onSave: (patch: Partial<ExistingBooking>) => void }) {
+  const t = useT();
   const [name, setName] = useState(booking.guestName);
   const [email, setEmail] = useState(booking.email);
   const [phone, setPhone] = useState(booking.phone ?? "");
@@ -561,43 +574,43 @@ function EditGuestView({
   const valid = name.trim() !== "" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   return (
     <div className="modal" onClick={stop}>
-      <ModalHead title="Edit guest details" sub="Lead guest contact" onClose={onClose} />
+      <ModalHead title={t("Edit guest details")} sub={t("Lead guest contact")} onClose={onClose} />
       <div className="modal-body">
         <div className="field">
-          <label>Full name</label>
+          <label>{t("Full name")}</label>
           <div className="input-wrap">
             <Icon name="user" />
             <input value={name} onChange={(e) => setName(e.target.value)} />
           </div>
         </div>
         <div className="field" style={{ marginTop: 12 }}>
-          <label>Email address</label>
+          <label>{t("Email address")}</label>
           <div className="input-wrap">
             <Icon name="mail" />
             <input value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
         </div>
         <div className="field" style={{ marginTop: 12 }}>
-          <label>Phone number</label>
+          <label>{t("Phone number")}</label>
           <div className="input-wrap">
             <Icon name="phone" />
             <input value={phone} onChange={(e) => setPhone(e.target.value)} />
           </div>
         </div>
         <div className="field" style={{ marginTop: 12 }}>
-          <label>Special requests</label>
+          <label>{t("Special requests")}</label>
           <div className="input-wrap">
             <Icon name="edit" />
             <textarea
               value={special}
               onChange={(e) => setSpecial(e.target.value)}
-              placeholder="e.g. early check-in, dietary needs"
+              placeholder={t("e.g. early check-in, dietary needs")}
             />
           </div>
         </div>
         <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
           <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={onBack}>
-            <Icon name="chevLeft" /> Back
+            <Icon name="chevLeft" /> {t("Back")}
           </button>
           <button
             type="button"
@@ -613,7 +626,7 @@ function EditGuestView({
               })
             }
           >
-            <Icon name="check" /> Save changes
+            <Icon name="check" /> {t("Save changes")}
           </button>
         </div>
       </div>
@@ -629,6 +642,7 @@ function ChangeRoomsView({
 }: FlowProps & {
   onConfirm: (summary: string, patch: Partial<ExistingBooking>, diff: number, total: number) => void;
 }) {
+  const t = useT();
   const rooms = booking.rooms ?? 1;
   const adults = booking.adults ?? 2;
   const nights = nightsBetween(booking.checkIn, booking.checkOut);
@@ -646,8 +660,8 @@ function ChangeRoomsView({
   return (
     <div className="modal modal-wide" onClick={stop}>
       <ModalHead
-        title="Change your room"
-        sub={`${rooms} room${rooms > 1 ? "s" : ""} · ${adults} guest${adults > 1 ? "s" : ""} · ${nights} night${nights > 1 ? "s" : ""}`}
+        title={t("Change your room")}
+        sub={`${rooms} ${t(rooms > 1 ? "rooms" : "room")} · ${adults} ${t(adults > 1 ? "guests" : "guest")} · ${nights} ${t(nights > 1 ? "nights" : "night")}`}
         onClose={onClose}
       />
       <div className="modal-body">
@@ -656,12 +670,13 @@ function ChangeRoomsView({
             <Icon name="bed" />
           </span>
           <span>
-            Currently booked: <strong>{roomName(booking.roomTypeId)} · {current?.mealPlanLabel ?? ""}</strong> —{" "}
-            {kes(curNightly)} / night.
+            {t("Currently booked:")}{" "}
+            <strong>{t(roomName(booking.roomTypeId))} · {t(current?.mealPlanLabel ?? "")}</strong> —{" "}
+            {t("{amount} / night", { amount: kes(curNightly) })}.
           </span>
         </div>
         <div className="meta" style={{ margin: "14px 0 8px", fontWeight: 700 }}>
-          AVAILABLE ALTERNATIVES
+          {t("AVAILABLE ALTERNATIVES")}
         </div>
         <div className="radio-row" style={{ flexDirection: "column", gap: 10 }}>
           {alternatives.map((rp) => {
@@ -680,8 +695,8 @@ function ChangeRoomsView({
                     onChange={() => setSelId(rp.id)}
                   />
                   <span>
-                    <strong>{roomName(rp.roomTypeId)}</strong>
-                    <div className="meta">{rp.mealPlanLabel}</div>
+                    <strong>{t(roomName(rp.roomTypeId))}</strong>
+                    <div className="meta">{t(rp.mealPlanLabel)}</div>
                   </span>
                 </span>
                 <span style={{ textAlign: "right", whiteSpace: "nowrap" }}>
@@ -693,7 +708,9 @@ function ChangeRoomsView({
                       fontSize: 12,
                     }}
                   >
-                    {dpn === 0 ? "Same price" : `${dpn > 0 ? "+" : "−"}${kes(Math.abs(dpn))} / night`}
+                    {dpn === 0
+                      ? t("Same price")
+                      : `${dpn > 0 ? "+" : "−"}${t("{amount} / night", { amount: kes(Math.abs(dpn)) })}`}
                   </span>
                 </span>
               </label>
@@ -706,7 +723,8 @@ function ChangeRoomsView({
               <Icon name="tag" />
             </span>
             <span>
-              {roomName(sel.roomTypeId)} over {nights} night{nights > 1 ? "s" : ""}: <strong>{kes(newTotal)}</strong>
+              {t(roomName(sel.roomTypeId))} {t("over")} {nights} {t(nights > 1 ? "nights" : "night")}:{" "}
+              <strong>{kes(newTotal)}</strong>
               {diff !== 0 && (
                 <>
                   {" "}
@@ -715,7 +733,7 @@ function ChangeRoomsView({
                     {diff > 0 ? "+" : "−"}
                     {kes(Math.abs(diff))}
                   </span>{" "}
-                  vs current
+                  {t("vs current")}
                 </>
               )}
               .
@@ -724,7 +742,7 @@ function ChangeRoomsView({
         )}
         <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
           <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={onBack}>
-            <Icon name="chevLeft" /> Back
+            <Icon name="chevLeft" /> {t("Back")}
           </button>
           <button
             type="button"
@@ -733,11 +751,11 @@ function ChangeRoomsView({
             disabled={!sel}
             onClick={() => {
               if (!sel) return;
-              const summary = `${roomName(sel.roomTypeId)} × ${rooms} · ${sel.mealPlanLabel}`;
+              const summary = `${t(roomName(sel.roomTypeId))} × ${rooms} · ${t(sel.mealPlanLabel)}`;
               onConfirm(summary, { roomTypeId: sel.roomTypeId, mealPlan: sel.mealPlan }, diff, newTotal);
             }}
           >
-            <Icon name="check" /> Confirm change
+            <Icon name="check" /> {t("Confirm change")}
           </button>
         </div>
       </div>
@@ -751,6 +769,7 @@ function CancelView({
   onClose,
   onConfirm,
 }: FlowProps & { onConfirm: (refund: number) => void }) {
+  const t = useT();
   const rooms = booking.rooms ?? 1;
   const nights = nightsBetween(booking.checkIn, booking.checkOut);
   const total = stayTotal(nightlyFor(booking), nights, rooms);
@@ -759,7 +778,7 @@ function CancelView({
   const [reason, setReason] = useState("Change of plans");
   return (
     <div className="modal" onClick={stop}>
-      <ModalHead title="Cancel your booking" sub={`Ref ${booking.reference}`} onClose={onClose} />
+      <ModalHead title={t("Cancel your booking")} sub={t("Ref {ref}", { ref: booking.reference })} onClose={onClose} />
       <div className="modal-body">
         {flexible ? (
           <div className="info-note" style={{ background: "#eaf7ef", borderColor: "#bfe6cd" }}>
@@ -767,8 +786,8 @@ function CancelView({
               <Icon name="checkCircle" />
             </span>
             <span>
-              This is a <strong>Flexible</strong> rate — free cancellation. You&apos;ll be refunded in full:{" "}
-              <strong>{kes(refund)}</strong>.
+              {t("This is a")} <strong>{t("Flexible")}</strong>{" "}
+              {t("rate — free cancellation. You'll be refunded in full:")} <strong>{kes(refund)}</strong>.
             </span>
           </div>
         ) : (
@@ -777,19 +796,20 @@ function CancelView({
               <Icon name="info" />
             </span>
             <span>
-              This is a <strong>Non-refundable</strong> rate. Cancelling will not refund the amount paid.
+              {t("This is a")} <strong>{t("Non-refundable")}</strong>{" "}
+              {t("rate. Cancelling will not refund the amount paid.")}
             </span>
           </div>
         )}
         <div className="field" style={{ marginTop: 14 }}>
-          <label>Reason (optional)</label>
+          <label>{t("Reason (optional)")}</label>
           <div className="input-wrap">
             <Icon name="edit" />
             <select value={reason} onChange={(e) => setReason(e.target.value)}>
-              <option>Change of plans</option>
-              <option>Found a better option</option>
-              <option>Travel dates changed</option>
-              <option>Other</option>
+              <option value="Change of plans">{t("Change of plans")}</option>
+              <option value="Found a better option">{t("Found a better option")}</option>
+              <option value="Travel dates changed">{t("Travel dates changed")}</option>
+              <option value="Other">{t("Other")}</option>
             </select>
           </div>
         </div>
@@ -797,11 +817,11 @@ function CancelView({
           <span className="note-ic" style={{ color: "var(--danger)" }}>
             <Icon name="info" />
           </span>
-          <span>This can&apos;t be undone. Your room will be released and the reservation closed.</span>
+          <span>{t("This can't be undone. Your room will be released and the reservation closed.")}</span>
         </div>
         <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
           <button type="button" className="btn btn-outline" style={{ flex: 2 }} onClick={onBack}>
-            <Icon name="chevLeft" /> Keep booking
+            <Icon name="chevLeft" /> {t("Keep booking")}
           </button>
           <button
             type="button"
@@ -809,7 +829,7 @@ function CancelView({
             style={{ flex: 1, background: "var(--danger)", color: "#fff", border: "none" }}
             onClick={() => onConfirm(refund)}
           >
-            <Icon name="x" /> Cancel booking
+            <Icon name="x" /> {t("Cancel booking")}
           </button>
         </div>
       </div>
@@ -818,6 +838,7 @@ function CancelView({
 }
 
 function DoneView({ info, onBack, onClose }: { info: DoneInfo; onBack: () => void; onClose: () => void }) {
+  const t = useT();
   return (
     <div className="modal" onClick={stop}>
       <ModalHead title={info.title} onClose={onClose} />
@@ -839,7 +860,7 @@ function DoneView({ info, onBack, onClose }: { info: DoneInfo; onBack: () => voi
           {info.statusPill && (
             <>
               {" "}
-              <span className="pill pill-danger chip">{info.statusPill}</span>
+              <span className="pill pill-danger chip">{t(info.statusPill)}</span>
             </>
           )}
         </h3>
@@ -860,7 +881,7 @@ function DoneView({ info, onBack, onClose }: { info: DoneInfo; onBack: () => voi
           style={{ marginTop: 12 }}
           onClick={info.cta === "Return to site" ? onClose : onBack}
         >
-          <Icon name="chevLeft" /> {info.cta}
+          <Icon name="chevLeft" /> {t(info.cta)}
         </button>
       </div>
     </div>
@@ -875,6 +896,7 @@ function MobileSearchModal() {
   const checkOut = useCart((s) => s.checkOut);
   const searchRooms = useCart((s) => s.search.rooms);
   const promo = useCart((s) => s.promo);
+  const t = useT();
   const [open, setOpen] = useState<MSearchSection | null>(null);
 
   const roomsN = searchRooms.length;
@@ -907,7 +929,7 @@ function MobileSearchModal() {
     <div className="modal" onClick={stop}>
       <div className="modal-head-pink">
         <div>
-          <h3>Search availability</h3>
+          <h3>{t("Search availability")}</h3>
         </div>
         <button type="button" className="modal-close" onClick={closeModal}>
           <Icon name="x" />
@@ -915,7 +937,7 @@ function MobileSearchModal() {
       </div>
       <div className="modal-body">
         <div className="field">
-          <label>Destination</label>
+          <label>{t("Destination")}</label>
           <div className="input-wrap">
             <Icon name="pin" />
             <input value={property.name} readOnly />
@@ -931,7 +953,7 @@ function MobileSearchModal() {
           <Icon name="calendar" />
           <span style={{ flex: 1 }}>
             <span className="meta" style={{ display: "block" }}>
-              Check-in – Check-out
+              {t("Check-in – Check-out")}
             </span>
             <strong>
               {fmtDate(checkIn)} – {fmtDate(checkOut)}
@@ -956,10 +978,10 @@ function MobileSearchModal() {
           <Icon name="users" />
           <span style={{ flex: 1 }}>
             <span className="meta" style={{ display: "block" }}>
-              Rooms &amp; Guests
+              {t("Rooms & Guests")}
             </span>
             <strong>
-              {roomsN} room{roomsN > 1 ? "s" : ""}, {guestsN} guest{guestsN > 1 ? "s" : ""}
+              {roomsN} {t(roomsN > 1 ? "rooms" : "room")}, {guestsN} {t(guestsN > 1 ? "guests" : "guest")}
             </strong>
           </span>
           <span style={chevStyle("guests")}>
@@ -981,9 +1003,9 @@ function MobileSearchModal() {
           <Icon name="tag" />
           <span style={{ flex: 1 }}>
             <span className="meta" style={{ display: "block" }}>
-              Promotion
+              {t("Promotion")}
             </span>
-            <strong>{promo ? "Promo: " + promo.code : "Have a promotion code?"}</strong>
+            <strong>{promo ? t("Promo: {code}", { code: promo.code }) : t("Have a promotion code?")}</strong>
           </span>
           <span style={chevStyle("promo")}>
             <Icon name="chevDown" />
@@ -1006,12 +1028,16 @@ function MobileSearchModal() {
             closeModal();
             toast(
               avail === 0
-                ? "No room types available for these dates"
-                : `${avail} of ${roomTypes.length} room types available for ${fmtDate(checkIn)} – ${fmtDate(checkOut)}`
+                ? t("No room types available for these dates")
+                : t("{n} of {total} room types available for {dates}", {
+                    n: avail,
+                    total: roomTypes.length,
+                    dates: `${fmtDate(checkIn)} – ${fmtDate(checkOut)}`,
+                  })
             );
           }}
         >
-          <Icon name="search" /> Check Availability
+          <Icon name="search" /> {t("Check Availability")}
         </button>
       </div>
     </div>
@@ -1026,8 +1052,9 @@ function PaymentModal() {
   const paymentOption = useCart((s) => s.paymentOption);
   const currency = useCart((s) => s.currency);
   const guestPhone = useCart((s) => s.guest.phone);
-  const t = useCart((s) => s.getBreakdown)();
-  const amt = paymentOption === "deposit_50" ? t.deposit : t.total;
+  const brk = useCart((s) => s.getBreakdown)();
+  const t = useT();
+  const amt = paymentOption === "deposit_50" ? brk.deposit : brk.total;
 
   const pay = () => {
     const s = useCart.getState();
@@ -1070,7 +1097,7 @@ function PaymentModal() {
     };
     s.setLastBooking(booking);
     closeModal();
-    toast("Payment successful — confirmation sent");
+    toast(t("Payment successful — confirmation sent"));
     router.push("/confirmation/" + ref);
   };
 
@@ -1078,9 +1105,9 @@ function PaymentModal() {
     <div className="modal" onClick={stop}>
       <div className="modal-head-pink">
         <div>
-          <h3>Secure Payment</h3>
+          <h3>{t("Secure Payment")}</h3>
           <div className="mh-sub">
-            Amount due: <strong>{money(amt, currency)}</strong>
+            {t("Amount due:")} <strong>{money(amt, currency)}</strong>
           </div>
         </div>
         <button type="button" className="modal-close" onClick={closeModal}>
@@ -1107,13 +1134,13 @@ function PaymentModal() {
               checked={paymentMethod === "card"}
               onChange={() => setPaymentMethod("card")}
             />{" "}
-            <Icon name="card" /> Card
+            <Icon name="card" /> {t("Card")}
           </label>
         </div>
         {paymentMethod === "mpesa" ? (
           <>
             <div className="field">
-              <label>M-Pesa phone number</label>
+              <label>{t("M-Pesa phone number")}</label>
               <div className="input-wrap">
                 <Icon name="smartphone" />
                 <input placeholder="e.g 0712 345 678" defaultValue={guestPhone ?? ""} />
@@ -1124,22 +1151,22 @@ function PaymentModal() {
                 <Icon name="info" />
               </span>
               <span>
-                An STK push will be sent to your phone. Enter your M-Pesa PIN to authorise the payment.{" "}
-                <em>(Prototype — no real charge.)</em>
+                {t("An STK push will be sent to your phone. Enter your M-Pesa PIN to authorise the payment.")}{" "}
+                <em>{t("(Prototype — no real charge.)")}</em>
               </span>
             </div>
           </>
         ) : (
           <>
             <div className="field">
-              <label>Cardholder name</label>
+              <label>{t("Cardholder name")}</label>
               <div className="input-wrap">
                 <Icon name="user" />
-                <input placeholder="Name on card" />
+                <input placeholder={t("Name on card")} />
               </div>
             </div>
             <div className="field" style={{ marginTop: 10 }}>
-              <label>Card number</label>
+              <label>{t("Card number")}</label>
               <div className="input-wrap">
                 <Icon name="card" />
                 <input placeholder="4111 1111 1111 1111" inputMode="numeric" />
@@ -1147,7 +1174,7 @@ function PaymentModal() {
             </div>
             <div className="form-grid" style={{ marginTop: 10 }}>
               <div className="field">
-                <label>Expiry</label>
+                <label>{t("Expiry")}</label>
                 <div className="input-wrap">
                   <Icon name="calendar" />
                   <input placeholder="MM/YY" />
@@ -1166,7 +1193,7 @@ function PaymentModal() {
                 <Icon name="info" />
               </span>
               <span>
-                Visa, Mastercard &amp; AMEX accepted. <em>(Prototype — no real charge.)</em>
+                {t("Visa, Mastercard & AMEX accepted.")} <em>{t("(Prototype — no real charge.)")}</em>
               </span>
             </div>
           </>
@@ -1177,7 +1204,7 @@ function PaymentModal() {
           style={{ marginTop: 8 }}
           onClick={pay}
         >
-          <Icon name="lock" /> Pay {money(amt, currency)}
+          <Icon name="lock" /> {t("Pay {amount}", { amount: money(amt, currency) })}
         </button>
       </div>
     </div>

@@ -7,12 +7,14 @@ import { Icon } from "@/components/icon";
 import type { RoomType, RatePlan, CartRoom } from "@/types";
 import { ratePlans as allRatePlans, isRoomAvailableForStay } from "@/data";
 import { useCart, roomNightly, nightsBetween } from "@/lib/store";
+import { useT } from "@/lib/i18n";
 import { money } from "@/lib/money";
 import { toast } from "@/lib/toast";
 import { Stepper } from "./stepper";
 
 export function RoomCard({ rt }: { rt: RoomType }) {
   const [idx, setIdx] = useState(0);
+  const t = useT();
   const residency = useCart((s) => s.residency);
   const currency = useCart((s) => s.currency);
   const checkIn = useCart((s) => s.checkIn);
@@ -39,35 +41,37 @@ export function RoomCard({ rt }: { rt: RoomType }) {
 
   const onAdd = (rp: RatePlan) => {
     if (!available) {
-      toast(`${rt.name} is not available for your dates`);
+      toast(t("{name} is not available for your dates", { name: t(rt.name) }));
       return;
     }
     if (remainingInventory(rt.id) <= 0) {
-      toast("No more rooms available");
+      toast(t("No more rooms available"));
       return;
     }
     addRoom(rt.id, rp.id);
-    toast(rt.name + " added");
+    toast(t("{name} added", { name: t(rt.name) }));
   };
 
   return (
     <div className="card room-card">
       <div className="room-card-head">
-        <h3 className="room-title">{rt.name}</h3>
+        <h3 className="room-title">{t(rt.name)}</h3>
         {!available ? (
-          <span className="pill pill-danger pill-left">Not available for your dates</span>
+          <span className="pill pill-danger pill-left">{t("Not available for your dates")}</span>
         ) : (
-          rt.inventory <= 3 && <span className="pill pill-left">Only {rt.inventory} left</span>
+          rt.inventory <= 3 && (
+            <span className="pill pill-left">{t("Only {n} left", { n: rt.inventory })}</span>
+          )
         )}
       </div>
       <div className="room-grid">
         <div>
           <div className="carousel">
             <Image src={rt.images[idx]} alt={rt.name} fill sizes="300px" style={{ objectFit: "cover" }} />
-            <button type="button" className="carousel-btn prev" onClick={() => move(-1)} aria-label="Previous photo">
+            <button type="button" className="carousel-btn prev" onClick={() => move(-1)} aria-label={t("Previous photo")}>
               <Icon name="chevLeft" />
             </button>
-            <button type="button" className="carousel-btn next" onClick={() => move(1)} aria-label="Next photo">
+            <button type="button" className="carousel-btn next" onClick={() => move(1)} aria-label={t("Next photo")}>
               <Icon name="chevRight" />
             </button>
             <div className="carousel-dots">
@@ -77,11 +81,16 @@ export function RoomCard({ rt }: { rt: RoomType }) {
             </div>
           </div>
           <div className="occupancy">
-            <Icon name="users" cls="text-brand" /> Max Occupancy: {rt.maxAdults} Adult
-            {rt.maxAdults > 1 ? "s" : ""} &amp; {rt.maxChildren} Child{rt.maxChildren > 1 ? "ren" : ""}
+            <Icon name="users" cls="text-brand" />{" "}
+            {t(
+              rt.maxChildren > 1
+                ? "Max Occupancy: {adults} Adults & {children} Children"
+                : "Max Occupancy: {adults} Adults & {children} Child",
+              { adults: rt.maxAdults, children: rt.maxChildren }
+            )}
           </div>
           <Link className="btn pill-soft view-info" style={{ border: "none" }} href={`/room/${rt.id}`}>
-            <Icon name="info" /> View Room info <Icon name="chevRight" />
+            <Icon name="info" /> {t("View Room info")} <Icon name="chevRight" />
           </Link>
         </div>
         <div>
@@ -147,23 +156,24 @@ function RateRow({
   currency: "KES" | "USD";
   onAdd: () => void;
 }) {
+  const t = useT();
   const chips: React.ReactNode[] = [];
   if (rp.policy === "non_refundable")
     chips.push(
       <span key="nr" className="pill pill-danger chip">
-        Non-refundable
+        {t("Non-refundable")}
       </span>
     );
   if (rp.discountLabel)
     chips.push(
       <span key="dl" className="pill pill-soft chip">
-        <Icon name="percent" /> {rp.discountLabel}
+        <Icon name="percent" /> {t(rp.discountLabel)}
       </span>
     );
   if (rp.originalPrice)
     chips.push(
       <span key="sv" className="pill pill-success chip">
-        Save {money(rp.originalPrice - price, currency)}
+        {t("Save {amount}", { amount: money(rp.originalPrice - price, currency) })}
       </span>
     );
 
@@ -171,19 +181,21 @@ function RateRow({
   if (rp.policy === "non_refundable") {
     policyLine = (
       <div className="policy-line">
-        <Icon name="lock" cls="text-brand" /> Best Value · No cancellation
+        <Icon name="lock" cls="text-brand" /> {t("Best Value · No cancellation")}
       </div>
     );
   } else if (rp.discountLabel) {
     policyLine = (
       <div className="policy-line">
-        <Icon name="percent" cls="text-brand" /> Free cancellation until {rp.freeCancellationUntil}
+        <Icon name="percent" cls="text-brand" />{" "}
+        {t("Free cancellation until {date}", { date: rp.freeCancellationUntil ?? "" })}
       </div>
     );
   } else {
     policyLine = (
       <div className="policy-line text-success">
-        <Icon name="checkCircle" /> Free cancellation until {rp.freeCancellationUntil}
+        <Icon name="checkCircle" />{" "}
+        {t("Free cancellation until {date}", { date: rp.freeCancellationUntil ?? "" })}
       </div>
     );
   }
@@ -191,12 +203,12 @@ function RateRow({
   return (
     <div className="rate-row">
       <div>
-        <div className="rate-meal">{rp.mealPlanLabel}</div>
+        <div className="rate-meal">{t(rp.mealPlanLabel)}</div>
         <div className="rate-incl">
           {rp.inclusions.map((inc, i) => (
             <span key={i}>
               {i > 0 && <br />}
-              {inc}
+              {t(inc)}
             </span>
           ))}
         </div>
@@ -212,7 +224,7 @@ function RateRow({
           {rp.originalPrice ? <div className="strike">{money(rp.originalPrice, currency)}</div> : null}
           <div className="price-now">{money(price, currency)}</div>
           <div className="price-unit">
-            {nights} night{nights > 1 ? "s" : ""}
+            {nights} {t(nights > 1 ? "nights" : "night")}
           </div>
         </div>
         <button
@@ -222,7 +234,7 @@ function RateRow({
           disabled={soldOut}
           onClick={onAdd}
         >
-          {unavailable ? "Not available" : soldOut ? "Sold out" : "Add Room"}
+          {unavailable ? t("Not available") : soldOut ? t("Sold out") : t("Add Room")}
         </button>
       </div>
     </div>
@@ -246,13 +258,14 @@ function CartRoomRow({
   onRemove: () => void;
   onStep: (field: "adults" | "children", dir: number) => void;
 }) {
+  const t = useT();
   const rp = allRatePlans.find((x) => x.id === r.ratePlanId);
   return (
     <div className="cart-room-row">
-      <span className="cart-room-label">Room {n}</span>
-      <span className="meta">{rp?.mealPlanLabel}</span>
+      <span className="cart-room-label">{t("Room {n}", { n })}</span>
+      <span className="meta">{t(rp?.mealPlanLabel ?? "")}</span>
       <span className="stepper-group">
-        <span className="sg-label">Adults</span>
+        <span className="sg-label">{t("Adults")}</span>
         <Stepper
           val={r.adults}
           min={1}
@@ -262,7 +275,7 @@ function CartRoomRow({
         />
       </span>
       <span className="stepper-group">
-        <span className="sg-label">Children</span>
+        <span className="sg-label">{t("Children")}</span>
         <Stepper
           val={r.children}
           min={0}
@@ -273,7 +286,7 @@ function CartRoomRow({
       </span>
       <span className="cart-room-price">{money(line, currency)}</span>
       <button type="button" className="btn-remove" onClick={onRemove}>
-        Remove
+        {t("Remove")}
       </button>
     </div>
   );

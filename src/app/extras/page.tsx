@@ -6,6 +6,7 @@ import Image from "next/image";
 import { Icon } from "@/components/icon";
 import { extras as extrasCatalogue } from "@/data";
 import { useCart } from "@/lib/store";
+import { useT } from "@/lib/i18n";
 import { useHasHydrated } from "@/components/store-hydration";
 import { money } from "@/lib/money";
 import { toast } from "@/lib/toast";
@@ -20,10 +21,11 @@ export default function ExtrasPage() {
   const extras = useCart((s) => s.extras);
   const currency = useCart((s) => s.currency);
   const setExtraQty = useCart((s) => s.setExtraQty);
+  const t = useT();
 
   useEffect(() => {
     if (hydrated && rooms.length === 0) {
-      toast("Add a room first");
+      toast(t("Add a room first"));
       router.replace("/rooms");
     }
   }, [hydrated, rooms.length, router]);
@@ -39,14 +41,15 @@ export default function ExtrasPage() {
           <Icon name="bell" />
         </span>
         <div>
-          <h2>ENHANCE YOUR STAY</h2>
+          <h2>{t("ENHANCE YOUR STAY")}</h2>
           <p>
-            We&apos;re happy to offer a few extra perks to help enhance your stay. These items can be
-            added to your reservation during the booking process.
+            {t(
+              "We're happy to offer a few extra perks to help enhance your stay. These items can be added to your reservation during the booking process."
+            )}
           </p>
         </div>
         <button type="button" className="btn" onClick={() => router.push("/checkout")}>
-          SKIP THIS STEP <Icon name="skip" />
+          {t("SKIP THIS STEP")} <Icon name="skip" />
         </button>
       </div>
 
@@ -58,24 +61,24 @@ export default function ExtrasPage() {
               <div className="card extra-card" key={ex.id}>
                 <Image
                   src={ex.image}
-                  alt={ex.name}
+                  alt={t(ex.name)}
                   width={160}
                   height={120}
                   style={{ width: 160, height: 120, objectFit: "cover", borderRadius: 12 }}
                 />
                 <div className="extra-body">
-                  {ex.popular && <span className="pill pill-soft chip">★ POPULAR</span>}
-                  <h3 style={{ fontSize: 18, margin: "6px 0 4px" }}>{ex.name}</h3>
+                  {ex.popular && <span className="pill pill-soft chip">{t("★ POPULAR")}</span>}
+                  <h3 style={{ fontSize: 18, margin: "6px 0 4px" }}>{t(ex.name)}</h3>
                   <p className="meta" style={{ fontSize: 13 }}>
-                    {ex.description}
+                    {t(ex.description)}
                   </p>
                   <div className="meta" style={{ fontWeight: 700, marginTop: 6 }}>
-                    {ex.sublabel}
+                    {t(ex.sublabel)}
                   </div>
                   <div className="extra-foot">
                     <div>
                       <strong>{money(ex.unitPrice, currency)}</strong>{" "}
-                      <span className="price-unit">/ inclusive of all govt taxes</span>
+                      <span className="price-unit">{t("/ inclusive of all govt taxes")}</span>
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
                       <Stepper

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon, type IconName } from "@/components/icon";
 import { useCart } from "@/lib/store";
+import { useT } from "@/lib/i18n";
 import { useUI } from "@/lib/ui-store";
 import { useHasHydrated } from "@/components/store-hydration";
 import { money } from "@/lib/money";
@@ -47,8 +48,9 @@ export default function CheckoutPage() {
   const paymentOption = useCart((s) => s.paymentOption);
   const setPaymentOption = useCart((s) => s.setPaymentOption);
   const currency = useCart((s) => s.currency);
-  const t = useCart((s) => s.getBreakdown)();
+  const bd = useCart((s) => s.getBreakdown)();
   const openModal = useUI((s) => s.openModal);
+  const t = useT();
 
   const [invalid, setInvalid] = useState<Set<string>>(new Set());
   const [termsErr, setTermsErr] = useState(false);
@@ -56,7 +58,7 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     if (hydrated && rooms.length === 0) {
-      toast("Add a room first");
+      toast(t("Add a room first"));
       router.replace("/rooms");
     }
   }, [hydrated, rooms.length, router]);
@@ -86,7 +88,7 @@ export default function CheckoutPage() {
     setInvalid(bad);
     setTermsErr(noTerms);
     if (bad.size > 0 || noTerms) {
-      toast("Please complete the highlighted fields");
+      toast(t("Please complete the highlighted fields"));
       return;
     }
     openModal("payment");
@@ -99,14 +101,14 @@ export default function CheckoutPage() {
         <select value={val(name)} onChange={(e) => setField(name, e.target.value)}>
           {(opts.options ?? []).map((o) => (
             <option key={o.v} value={o.v}>
-              {o.t}
+              {t(o.t)}
             </option>
           ))}
         </select>
       );
     } else if (opts.type === "textarea") {
       control = (
-        <textarea value={val(name)} onChange={(e) => setField(name, e.target.value)} placeholder={opts.ph ?? ""} />
+        <textarea value={val(name)} onChange={(e) => setField(name, e.target.value)} placeholder={opts.ph ? t(opts.ph) : ""} />
       );
     } else {
       control = (
@@ -114,20 +116,20 @@ export default function CheckoutPage() {
           type={opts.type ?? "text"}
           value={val(name)}
           onChange={(e) => setField(name, e.target.value)}
-          placeholder={opts.ph ?? ""}
+          placeholder={opts.ph ? t(opts.ph) : ""}
         />
       );
     }
     return (
       <div className={`field ${opts.full ? "full" : ""} ${invalid.has(name) ? "invalid" : ""}`}>
         <label>
-          {label} {opts.required && <span className="req">*</span>}
+          {t(label)} {opts.required && <span className="req">*</span>}
         </label>
         <div className="input-wrap">
           <Icon name={opts.icon ?? "user"} />
           {control}
         </div>
-        <div className="err-msg">{opts.err ?? "This field is required"}</div>
+        <div className="err-msg">{t(opts.err ?? "This field is required")}</div>
       </div>
     );
   };
@@ -141,10 +143,11 @@ export default function CheckoutPage() {
           <Icon name="fileText" />
         </span>
         <div>
-          <h2>BOOKING DETAILS</h2>
+          <h2>{t("BOOKING DETAILS")}</h2>
           <p>
-            We need your personal details to complete the booking. Kindly fill in the form below and
-            confirm your room, guests and dates are correct, then click &quot;Confirm Booking&quot;.
+            {t(
+              'We need your personal details to complete the booking. Kindly fill in the form below and confirm your room, guests and dates are correct, then click "Confirm Booking".'
+            )}
           </p>
         </div>
       </div>
@@ -160,7 +163,7 @@ export default function CheckoutPage() {
             }}
           >
             <div className="section-title">
-              <Icon name="user" cls="text-brand" /> PERSONAL INFORMATION
+              <Icon name="user" cls="text-brand" /> {t("PERSONAL INFORMATION")}
             </div>
             <div className="form-grid">
               {field("firstName", "First Name", { icon: "user", required: true, ph: "First name" })}
@@ -216,7 +219,7 @@ export default function CheckoutPage() {
 
               <div className={`field full ${invalid.has("purpose") ? "invalid" : ""}`}>
                 <label>
-                  Purpose of Visit <span className="req">*</span>
+                  {t("Purpose of Visit")} <span className="req">*</span>
                 </label>
                 <div className="radio-row">
                   <label className={`radio-card ${purpose === "Leisure" ? "selected" : ""}`}>
@@ -227,7 +230,7 @@ export default function CheckoutPage() {
                       checked={purpose === "Leisure"}
                       onChange={() => setGuest({ purpose: "Leisure" })}
                     />{" "}
-                    Leisure
+                    {t("Leisure")}
                   </label>
                   <label className={`radio-card ${purpose === "Business" ? "selected" : ""}`}>
                     <input
@@ -237,16 +240,16 @@ export default function CheckoutPage() {
                       checked={purpose === "Business"}
                       onChange={() => setGuest({ purpose: "Business" })}
                     />{" "}
-                    Business
+                    {t("Business")}
                   </label>
                 </div>
-                <div className="err-msg">Please select a purpose</div>
+                <div className="err-msg">{t("Please select a purpose")}</div>
               </div>
             </div>
 
             <div className={`accordion ${accOpen ? "open" : ""}`}>
               <button type="button" className="accordion-head" onClick={() => setAccOpen((v) => !v)}>
-                BOOKING FOR SOMEONE ELSE?{" "}
+                {t("BOOKING FOR SOMEONE ELSE?")}{" "}
                 <span className="acc-chev">
                   <Icon name="chevDown" />
                 </span>
@@ -254,18 +257,18 @@ export default function CheckoutPage() {
               <div className="accordion-body">
                 <div className="form-grid">
                   <div className="field">
-                    <label>Guest Name</label>
+                    <label>{t("Guest Name")}</label>
                     <div className="input-wrap">
                       <Icon name="user" />
                       <input
                         value={bf.name}
                         onChange={(e) => setBookedFor({ ...bf, name: e.target.value })}
-                        placeholder="Guest full name"
+                        placeholder={t("Guest full name")}
                       />
                     </div>
                   </div>
                   <div className="field">
-                    <label>Guest Email</label>
+                    <label>{t("Guest Email")}</label>
                     <div className="input-wrap">
                       <Icon name="mail" />
                       <input
@@ -276,7 +279,7 @@ export default function CheckoutPage() {
                     </div>
                   </div>
                   <div className="field full">
-                    <label>Guest Phone</label>
+                    <label>{t("Guest Phone")}</label>
                     <div className="input-wrap">
                       <Icon name="phone" />
                       <input
@@ -291,7 +294,7 @@ export default function CheckoutPage() {
             </div>
 
             <div className="section-title" style={{ marginTop: 8 }}>
-              <Icon name="card" cls="text-brand" /> PAYMENT OPTION
+              <Icon name="card" cls="text-brand" /> {t("PAYMENT OPTION")}
             </div>
             <label className={`pay-option ${paymentOption === "deposit_50" ? "selected" : ""}`}>
               <span className="po-left">
@@ -303,11 +306,11 @@ export default function CheckoutPage() {
                   onChange={() => setPaymentOption("deposit_50")}
                 />
                 <span>
-                  <strong>50% Deposit</strong>
-                  <div className="pay-sub">Pay half now, balance on arrival</div>
+                  <strong>{t("50% Deposit")}</strong>
+                  <div className="pay-sub">{t("Pay half now, balance on arrival")}</div>
                 </span>
               </span>
-              <span className="po-amt">{money(t.deposit, currency)}</span>
+              <span className="po-amt">{money(bd.deposit, currency)}</span>
             </label>
             <label className={`pay-option ${paymentOption === "full" ? "selected" : ""}`}>
               <span className="po-left">
@@ -319,11 +322,11 @@ export default function CheckoutPage() {
                   onChange={() => setPaymentOption("full")}
                 />
                 <span>
-                  <strong>Pay full amount now to secure your reservation</strong>
-                  <div className="pay-sub">Pay securely using Visa, Master Card, AMEX or Mobile Money</div>
+                  <strong>{t("Pay full amount now to secure your reservation")}</strong>
+                  <div className="pay-sub">{t("Pay securely using Visa, Master Card, AMEX or Mobile Money")}</div>
                 </span>
               </span>
-              <span className="po-amt">{money(t.total, currency)}</span>
+              <span className="po-amt">{money(bd.total, currency)}</span>
             </label>
 
             <label className="terms-check">
@@ -333,20 +336,20 @@ export default function CheckoutPage() {
                 onChange={(e) => setGuest({ terms: e.target.checked })}
               />
               <span>
-                I accept the{" "}
+                {t("I accept the")}{" "}
                 <span className="link-inline" onClick={(e) => { e.preventDefault(); openModal("terms"); }}>
-                  Terms and Conditions
+                  {t("Terms and Conditions")}
                 </span>
               </span>
             </label>
             {termsErr && (
               <div className="err-msg" style={{ color: "var(--danger)", fontSize: 11.5 }}>
-                You must accept the terms to continue
+                {t("You must accept the terms to continue")}
               </div>
             )}
 
             <button type="submit" className="btn btn-primary btn-lg btn-block" style={{ marginTop: 14 }}>
-              <Icon name="lock" /> CONFIRM BOOKING
+              <Icon name="lock" /> {t("CONFIRM BOOKING")}
             </button>
           </form>
         </div>

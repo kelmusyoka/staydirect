@@ -5,11 +5,13 @@ import { Icon } from "@/components/icon";
 import { useCart } from "@/lib/store";
 import { parseISODate, toISODate } from "@/lib/pricing";
 import { isClosedNight, minNightsFor, minStayLabelFor } from "@/data";
+import { useT } from "@/lib/i18n";
 
 export function CalendarGrid() {
   const checkIn = useCart((s) => s.checkIn);
   const checkOut = useCart((s) => s.checkOut);
   const setDates = useCart((s) => s.setDates);
+  const t = useT();
   const [month, setMonth] = useState(() => {
     const d = parseISODate(checkIn);
     return new Date(d.getFullYear(), d.getMonth(), 1);
@@ -72,7 +74,7 @@ export function CalendarGrid() {
         key={iso}
         type="button"
         disabled={disabled}
-        title={closed ? "Resort closed" : undefined}
+        title={closed ? t("Resort closed") : undefined}
         onClick={() => !disabled && pick(iso)}
         style={{
           border: "none",
@@ -125,11 +127,11 @@ export function CalendarGrid() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 3 }}>{cells}</div>
       {minStayLabelFor(checkIn) ? (
         <div className="meta" style={{ marginTop: 8, color: "var(--brand)", fontWeight: 600 }}>
-          {minStayLabelFor(checkIn)}.
+          {t(minStayLabelFor(checkIn) as string)}.
         </div>
       ) : (
         <div className="meta" style={{ marginTop: 8 }}>
-          Tap check-in, then check-out. Past and closed dates are disabled.
+          {t("Tap check-in, then check-out. Past and closed dates are disabled.")}
         </div>
       )}
     </div>
