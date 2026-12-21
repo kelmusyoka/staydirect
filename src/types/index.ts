@@ -8,6 +8,7 @@ export type MealPlan = "RO" | "BB" | "HB" | "FB";
 export type Policy = "flexible" | "non_refundable";
 export type Residency = "resident" | "non_resident";
 export type CurrencyCode = "KES" | "USD";
+export type Locale = "en" | "sw" | "fr" | "de" | "it" | "es";
 export type PaymentOption = "deposit_50" | "full";
 export type PaymentMethod = "mpesa" | "card";
 export type PurposeOfVisit = "Leisure" | "Business";

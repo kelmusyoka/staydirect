@@ -18,6 +18,7 @@ import type {
   CartRoom,
   CurrencyCode,
   GuestDetails,
+  Locale,
   PaymentMethod,
   PaymentOption,
   PriceBreakdown,
@@ -38,6 +39,7 @@ interface CartState {
   checkOut: string;
   residency: Residency;
   currency: CurrencyCode;
+  locale: Locale;
   promo: AppliedPromo | null;
   search: { rooms: SearchRoom[] };
   // cart
@@ -55,6 +57,7 @@ interface CartState {
   setResidency: (r: Residency) => void;
   setCurrency: (c: CurrencyCode) => void;
   toggleCurrency: () => void;
+  setLocale: (l: Locale) => void;
   applyPromo: (p: AppliedPromo) => void;
   clearPromo: () => void;
   setSearchRooms: (rooms: SearchRoom[]) => void;
@@ -82,8 +85,9 @@ interface CartState {
 const initial = () => ({
   checkIn: addDays(todayISO(), 7),
   checkOut: addDays(todayISO(), 8),
-  residency: "non_resident" as Residency,
-  currency: property.currency,
+  residency: "resident" as Residency,
+  currency: "KES" as CurrencyCode,
+  locale: "en" as Locale,
   promo: null as AppliedPromo | null,
   search: { rooms: [{ adults: 2, children: 0 }] },
   rooms: [] as CartRoom[],
@@ -101,9 +105,11 @@ export const useCart = create<CartState>()(
       ...initial(),
 
       setDates: (checkIn, checkOut) => set({ checkIn, checkOut }),
-      setResidency: (residency) => set({ residency }),
+      setResidency: (residency) =>
+        set({ residency, currency: residency === "resident" ? "KES" : "USD" }),
       setCurrency: (currency) => set({ currency }),
       toggleCurrency: () => set((s) => ({ currency: s.currency === "KES" ? "USD" : "KES" })),
+      setLocale: (locale) => set({ locale }),
       applyPromo: (promo) => set({ promo }),
       clearPromo: () => set({ promo: null }),
       setSearchRooms: (rooms) => set({ search: { rooms } }),
@@ -189,6 +195,7 @@ export const useCart = create<CartState>()(
         checkOut: s.checkOut,
         residency: s.residency,
         currency: s.currency,
+        locale: s.locale,
         promo: s.promo,
         search: s.search,
         rooms: s.rooms,

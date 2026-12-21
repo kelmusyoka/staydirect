@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icon";
 import { property, roomTypes, isRoomAvailableForStay } from "@/data";
 import { useCart } from "@/lib/store";
+import { LANGUAGES, languageLabel } from "@/lib/i18n";
 import { useUI } from "@/lib/ui-store";
 import { useHasHydrated } from "@/components/store-hydration";
 import { fmtDate, fmtDateShort } from "@/lib/format-date";
@@ -23,13 +24,15 @@ export function SiteHeader() {
   const checkIn = useCart((s) => s.checkIn);
   const checkOut = useCart((s) => s.checkOut);
   const searchRooms = useCart((s) => s.search.rooms);
-  const currency = useCart((s) => s.currency);
-  const toggleCurrency = useCart((s) => s.toggleCurrency);
+  const locale = useCart((s) => s.locale);
+  const setLocale = useCart((s) => s.setLocale);
   const promo = useCart((s) => s.promo);
   const openModal = useUI((s) => s.openModal);
   const hydrated = useHasHydrated();
   const [pop, setPop] = useState<Pop>(null);
   const barRef = useRef<HTMLDivElement>(null);
+  const [langOpen, setLangOpen] = useState(false);
+  const langRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!pop) return;
@@ -40,6 +43,15 @@ export function SiteHeader() {
     return () => document.removeEventListener("mousedown", onDown);
   }, [pop]);
 
+  useEffect(() => {
+    if (!langOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (langRef.current && !langRef.current.contains(e.target as Node)) setLangOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [langOpen]);
+
   const roomsN = searchRooms.length;
   const guestsN = searchRooms.reduce((a, r) => a + r.adults + r.children, 0);
   const dateLabel = hydrated ? `${fmtDate(checkIn)} – ${fmtDate(checkOut)}` : "Select dates";
@@ -48,13 +60,42 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <div className="utility-row">
-        <button className="utility-btn" type="button">
-          <Icon name="globe" /> English <Icon name="chevDown" />
-        </button>
-        <span className="utility-sep" />
-        <button className="utility-btn" type="button" onClick={toggleCurrency}>
-          {currency === "KES" ? "KES / USD" : "USD / KES"}
-        </button>
+        <div ref={langRef} style={{ position: "relative" }}>
+          <button
+            className="utility-btn"
+            type="button"
+            aria-expanded={langOpen}
+            onClick={() => setLangOpen((o) => !o)}
+          >
+            <Icon name="globe" /> {languageLabel(locale)} <Icon name="chevDown" />
+          </button>
+          {langOpen && (
+            <div className="popover" style={{ minWidth: 180 }} {...stop}>
+              <div className="meta" style={{ marginBottom: 8 }}>
+                SELECT LANGUAGE
+              </div>
+              {LANGUAGES.map((l) => (
+                <button
+                  key={l.code}
+                  type="button"
+                  className={`radio-card ${l.code === locale ? "selected" : ""}`}
+                  style={{
+                    width: "100%",
+                    textAlign: "left",
+                    marginBottom: 6,
+                    cursor: "pointer",
+                  }}
+                  onClick={() => {
+                    setLocale(l.code);
+                    setLangOpen(false);
+                  }}
+                >
+                  {l.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <span className="utility-sep" />
         <button className="utility-btn" type="button" onClick={() => openModal("modify")}>
           <Icon name="edit" /> Modify Your Booking
