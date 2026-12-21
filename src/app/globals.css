@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   Staydirect design tokens — edit :root to re-brand; utilities (bg-brand,
+   text-muted, border-line, …) resolve from these via @theme inline.
+   ============================================================================ */
+
+:root {
+  --brand: #7a2a30;
+  --brand-dark: #5f1f24;
+  --brand-soft: #f7edee;
+  --page: #fafafa;
+  --card: #ffffff;
+  --line: #e5e5e5;
+  --ink: #111111;
+  --muted: #6b6b6b;
+  --success: #2e9e5b;
+  --success-soft: #e8f6ee;
+  --danger: #c0392b;
+  --danger-soft: #fbe9e7;
+  --info-soft: #fdf6e3;
+
+  --radius-card: 18px;
+  --radius-btn: 8px;
+}
+
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-dark: var(--brand-dark);
+  --color-brand-soft: var(--brand-soft);
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info-soft: var(--info-soft);
+
+  --radius-card: var(--radius-card);
+  --radius-btn: var(--radius-btn);
+
+  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* print-friendly receipt helper */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
